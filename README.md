@@ -1,5 +1,7 @@
 # Claude Credit Agent
 
+**Developed by Mokksh Parekh**
+
 **Use your Claude Max/Ultra/Team monthly API credits from inside Claude Code, legitimately.**
 
 Claude Max, Ultra and Team plans include monthly Claude API credits ($100, $200 and up to $500). Anthropic's terms say those credits do **not** cover interactive Claude Code sessions. They **do** cover the Claude Agent SDK, and `claude -p` when you run them yourself with an API key from the linked Console organization.
@@ -475,3 +477,7 @@ Yes, on different project folders. On the same folder, only one runs at a time.
 - [Claude Code MCP](https://code.claude.com/docs/en/mcp), [Status line](https://code.claude.com/docs/en/statusline) and [Hooks](https://code.claude.com/docs/en/hooks)
 - [MCP Python SDK (v1)](https://github.com/modelcontextprotocol/python-sdk)
 - [Pricing](https://platform.claude.com/docs/en/about-claude/pricing)
+
+---
+
+Developed by **Mokksh Parekh**.
