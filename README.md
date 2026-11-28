@@ -1,17 +1,28 @@
-# Claude Credit Agent
+# Claude Credit Agent: use your Claude Max, Ultra and Team API credits in Claude Code
 
 **Developed by Mokksh Parekh**
 
-**Use your Claude Max/Ultra/Team monthly API credits from inside Claude Code, legitimately.**
+**The compliant way to spend your Claude Max / Ultra / Team monthly API credits from inside Claude Code.** It's an MCP hand-off to a Claude Agent SDK worker, with a `/usage-mode` switch, a daily spending cap and a live status bar.
 
-Claude Max, Ultra and Team plans include monthly Claude API credits ($100, $200 and up to $500). Anthropic's terms say those credits do **not** cover interactive Claude Code sessions. They **do** cover the Claude Agent SDK, and `claude -p` when you run them yourself with an API key from the linked Console organization.
+Claude Max, Ultra and Team plans include monthly Claude API credits ($100, $200 and up to $500), also called promotional credits. Anthropic's terms say those credits do **not** cover interactive Claude Code sessions, which is why people see `Credit balance is too low` when they try. They **do** cover the Claude Agent SDK, and `claude -p` when you run them yourself with an API key from the linked Console organization.
 
-This project connects the two. A local MCP server gives any Claude Code session a `delegate_to_credit_agent` tool. That tool runs the task in a separate **Claude Agent SDK worker** billed to your API credits. A `/usage-mode` command switches a session between:
+This project connects the two **without relabeling or proxying any traffic**. A local MCP server gives any Claude Code session a `delegate_to_credit_agent` tool. That tool runs the task in a separate **Claude Agent SDK worker** billed to your API credits. A `/usage-mode` command switches a session between:
 
 - **`plan`**: normal Claude Code, which spends your Claude plan.
 - **`api`**: the session hands every real task to the credit worker. Tool use, file reads, Playwright and long context all run on API credits. The session itself only writes the task and relays the result.
 
 A status line segment shows the live split between API and plan for the session, and today's credit spend against a daily cap.
+
+```
+API ▓▓▓▓▓░░░ 62% | Plan 38% · credits today $3.92/$100 · plan 5h 41%
+```
+
+### Quick answers
+
+- **Can I use my Claude Max / Ultra API credits in Claude Code?** Not in the interactive session directly. Anthropic excludes it. You can hand Claude Code's work to an Agent SDK worker, which *is* covered. That is what this project does.
+- **Why does Claude Code say "Credit balance is too low" with my Max API key?** Interactive Claude Code requests count as Claude Code usage, which the plan's API credits don't cover. An organization that only has those credits rejects them.
+- **Does this break Anthropic's terms?** It uses only the documented, covered route: the Agent SDK, run by you with your own Console API key. It doesn't spoof entrypoints or headers, and it doesn't proxy interactive traffic.
+- **How much of my usage moves to credits?** The heavy part: tool calls, file and web reads, and long context. The interactive session's short relay turns stay on your plan.
 
 > Built and tested on Linux with Claude Code 2.1.332, claude-agent-sdk 0.2.189, mcp 1.30.0 and Python 3.14, in November 2026.
 > Billing rules last checked against Anthropic's docs on 2026-11-28. Anthropic can change them, so check the [official page](https://platform.claude.com/docs/en/about-claude/api-credits-for-subscribers) before relying on this.
@@ -463,28 +474,44 @@ Afterwards, revoke the API key in the Console if you no longer need it.
 
 ## 16. Design decisions and FAQ
 
-**Why not just run Claude Code interactively with the API key?**
+### How do I use Claude Max API credits with Claude Code?
+Install this project, put a Console API key from the organization linked to your plan into `~/.config/claude-credit-agent/.env`, restart Claude Code and run `/usage-mode api`. Tasks then run in the Agent SDK worker on your credits.
+
+### Do Claude Max / Ultra API credits cover Claude Code?
+No, not interactive Claude Code: the terminal, IDE, desktop and web. They cover the Claude API, the Agent SDK, `claude -p` run yourself with an API key from the linked organization, Managed Agents and the Console Playground. See [§1](#1-billing-rules-what-is-and-isnt-covered).
+
+### Why do I get "Credit balance is too low" in Claude Code?
+Your Console organization only has plan API credits, and the request came from a product those credits don't cover, such as interactive Claude Code, an IDE extension or the GitHub Action. Handing the work to the Agent SDK, which this project does, avoids that.
+
+### Is this different from tools that set `CLAUDE_CODE_ENTRYPOINT` or proxy Claude Code?
+Yes. Those make interactive Claude Code traffic look like SDK traffic, which goes against the documented scope of the credits. This project never rewrites how Claude Code identifies itself. The worker is a genuine Agent SDK program.
+
+### Do the credits expire?
+Yes, at the end of each billing cycle, with no rollover. That is a good reason to actually use them.
+
+
+### Why not just run Claude Code interactively with the API key?
 Interactive Claude Code is excluded from the credits. With only promotional credits in the organization, those requests fail with `Credit balance too low`.
 
-**Why not a proxy that relabels requests?**
+### Why not a proxy that relabels requests?
 It would misrepresent interactive traffic to Anthropic's billing system. That breaks the credit terms and risks the account. This project uses only the documented, covered route.
 
-**Why MCP and not a subagent?**
+### Why MCP and not a subagent?
 Subagents run inside the session's own process and authentication, which is your plan. An MCP server is a separate process with its own credentials, the API key.
 
-**Why stdio MCP?**
+### Why stdio MCP?
 It needs no network port, no TLS and no daemon. Claude Code starts and stops it with the session.
 
-**Why Sonnet 5.5 by default?**
+### Why Sonnet 5.5 by default?
 It costs half as much as Opus 5.5 per token and handles hand-off work well. Change `CLAUDE_MODEL` if you want a different model.
 
-**Why per-project memory?**
+### Why per-project memory?
 Follow-up hand-offs such as "continue" become cheap and natural. Use `fresh_session` when context isn't needed.
 
-**Why `strict_mcp_config` with an allowlist?**
+### Why `strict_mcp_config` with an allowlist?
 Loading every user MCP server made startup take minutes on a busy machine. It would also start `credit_agent` inside the worker.
 
-**Can it run several hand-offs in parallel?**
+### Can it run several hand-offs in parallel?
 Yes, on different project folders. On the same folder, only one runs at a time.
 
 ---
