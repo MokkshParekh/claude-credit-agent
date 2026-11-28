@@ -32,8 +32,8 @@ def _check(task: str | None, project_path: str) -> str | None:
 async def delegate_to_credit_agent(task: str, project_path: str, fresh_session: bool = False) -> str:
     """Hand a task to an independent full-power agent billed to Anthropic API credits.
 
-    The agent has full tool access (files, shell, Playwright/Burp MCP tools, the
-    user's skills) and runs with all permissions. It remembers earlier tasks
+    The agent's tools and permissions come from the user's config (file tools,
+    optionally shell, MCP servers such as Playwright, the user's skills). It remembers earlier tasks
     for the same project_path unless fresh_session=True. It does NOT see your
     conversation, so the task must include all needed context: goal,
     scope/authorization, URLs, credentials-handling notes, file paths, prior

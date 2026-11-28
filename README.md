@@ -13,7 +13,10 @@ This project connects the two. A local MCP server gives any Claude Code session 
 
 A status line segment shows the live split between API and plan for the session, and today's credit spend against a daily cap.
 
-> Built and tested on Kali Linux with Claude Code 2.1.332, claude-agent-sdk 0.2.189, mcp 1.30.0 and Python 3.14, in November 2026.
+> Built and tested on Linux with Claude Code 2.1.332, claude-agent-sdk 0.2.189, mcp 1.30.0 and Python 3.14, in November 2026.
+> Billing rules last checked against Anthropic's docs on 2026-11-28. Anthropic can change them, so check the [official page](https://platform.claude.com/docs/en/about-claude/api-credits-for-subscribers) before relying on this.
+>
+> Not affiliated with or endorsed by Anthropic.
 
 ---
 
@@ -99,7 +102,7 @@ Other rules:
 | `claude/skills/usage-mode/SKILL.md` | `~/.claude/skills/usage-mode/` | The `/usage-mode [api\|plan\|status]` command and the hand-off rules. |
 | `claude/hooks/credit-api-mode.py` | `~/.claude/hooks/` | UserPromptSubmit hook. While API mode is on for a session, it adds a short "hand this off" reminder to every prompt, so the behaviour survives context compaction. |
 | `claude/hooks/credit-statusline.py` | `~/.claude/hooks/` | Status line segment, shown only in API mode. |
-| `claude/hooks/statusline-combined.sh` | `~/.claude/hooks/` | Example combiner that shows an existing status line (here the caveman badge) next to the credit segment. |
+| `claude/hooks/statusline-combined.sh` | `~/.claude/hooks/` | Combiner that shows your existing status line, saved by the installer in `statusline-original.cmd`, next to the credit segment. |
 | `config/env.example` | `~/.config/claude-credit-agent/.env` | All settings and the API key (chmod 600). |
 | `install.sh` | — | Sets everything up. Safe to re-run. |
 | `docs/original-guide.md` | — | The original research and implementation plan this project started from. |
@@ -153,7 +156,7 @@ claude-credit-agent/
 - A Claude **Max, Ultra or Team** plan with API credits claimed. In claude.ai, go to **Settings → Billing → API credits** and link a Console organization.
 - An API key created in **that** Console organization (https://platform.claude.com/settings/keys).
 - About 400 MB of disk for the venv. The SDK wheel bundles its own Claude Code binary of about 180 MB.
-- Optional: the MCP servers you want the worker to use (Playwright and so on), already configured in `~/.claude.json` at user scope.
+- Optional: the MCP servers you want the worker to use (Playwright and so on), already configured in `~/.claude.json` at user scope (`claude mcp add --scope user …`).
 
 **Recommended in the Console before you start:**
 - Make sure **auto-reload is off** and you have no purchased credits you don't want spent.
@@ -164,10 +167,10 @@ claude-credit-agent/
 ## 5. Installation
 
 ```bash
-git clone https://github.com/<you>/claude-credit-agent.git ~/claude-credit-agent
+git clone https://github.com/MokkshParekh/claude-credit-agent.git ~/claude-credit-agent
 cd ~/claude-credit-agent
 ./install.sh
-nano ~/.config/claude-credit-agent/.env      # put your Console API key here
+nano ~/.config/claude-credit-agent/.env      # put your Console API key here, review the other settings
 .venv/bin/python credit_worker.py --check    # dry run: auth source, model, tools, MCP servers
 ```
 
@@ -176,13 +179,24 @@ Expected `--check` output (no API call is made):
 ```
 apiKeySource: ANTHROPIC_API_KEY
 model: claude-sonnet-5-5
-permissionMode: bypassPermissions
-tools: 101
+permissionMode: dontAsk
+tools: 6
 mcp_servers:
-  - playwright: connected
-  - playwright-burp: connected
-  - burp-bridge: connected
+  (none)
 ```
+
+With `CREDIT_AGENT_MCP_SERVERS=playwright` you would also see `- playwright: connected`.
+
+**Choosing a permission mode:**
+
+| You want | Settings in `.env` |
+|---|---|
+| Read-only reviews and analysis | `CREDIT_AGENT_PERMISSION_MODE=dontAsk`, `CREDIT_AGENT_ALLOW_FILE_EDITS=0`, `CREDIT_AGENT_ALLOW_BASH=0` |
+| Edits but no shell (**template default**) | `dontAsk`, `ALLOW_FILE_EDITS=1`, `ALLOW_BASH=0` |
+| Edits and shell, still allowlisted | `dontAsk`, `ALLOW_FILE_EDITS=1`, `ALLOW_BASH=1` |
+| Everything, no prompts (trusted machines only) | `CREDIT_AGENT_PERMISSION_MODE=bypassPermissions` |
+
+In `dontAsk` mode, every tool of each server in `CREDIT_AGENT_MCP_SERVERS` is allowed automatically.
 
 Then **restart Claude Code**. Running sessions only load MCP servers, skills and hooks at start. To keep a conversation, exit and run `claude --resume <session-id>`.
 
@@ -211,6 +225,7 @@ Then **restart Claude Code**. Running sessions only load MCP servers, skills and
      "statusLine": { "type": "command", "command": "bash \"/home/YOU/.claude/hooks/statusline-combined.sh\"" }
    }
    ```
+   If you already had a status line, put its command into `~/.claude/hooks/statusline-original.cmd`, and the combiner will show it next to the credit segment.
    - `MCP_TOOL_TIMEOUT` (in ms) is how long Claude Code waits for one hand-off. It is 24 hours here, which is effectively no limit.
    - The `ask` rules make the interactive session ask you before it edits the credit agent's config.
 
@@ -224,15 +239,15 @@ All settings live in `~/.config/claude-credit-agent/.env`. The worker re-reads t
 |---|---|---|
 | `ANTHROPIC_API_KEY` | required | Console API key from the organization linked to your plan. |
 | `CLAUDE_MODEL` | `claude-sonnet-5-5` | Model the worker uses. |
-| `CREDIT_AGENT_PERMISSION_MODE` | `bypassPermissions` | `bypassPermissions` allows all tools with no prompts. `dontAsk` allows only Read/Glob/Grep/Agent plus the optional flags below. Other SDK modes are accepted too. |
+| `CREDIT_AGENT_PERMISSION_MODE` | `dontAsk` | `dontAsk` (safe default) allows only Read/Glob/Grep/Agent, the configured MCP servers and the two optional flags below; everything else is denied. `bypassPermissions` allows all tools with no prompts. Other SDK modes are accepted too. |
 | `CREDIT_AGENT_SETTING_SOURCES` | `user,project` | Which Claude Code settings the worker loads (skills, CLAUDE.md, hooks, plugins). An empty value loads nothing. |
-| `CREDIT_AGENT_MCP_SERVERS` | `playwright,playwright-burp,burp-bridge` | Names from `~/.claude.json` user-scope `mcpServers` that the worker may start. Strict mode is on, so no other servers load, and `credit_agent` is always excluded. Playwright servers automatically get `--isolated`. |
+| `CREDIT_AGENT_MCP_SERVERS` | empty (none) | Names from `~/.claude.json` user-scope `mcpServers` that the worker may start, comma separated, for example `playwright`. Strict mode is on, so no other servers load, and `credit_agent` is always excluded. Playwright servers automatically get `--isolated`. |
 | `CREDIT_AGENT_CONFINE_PATHS` | `0` | `1` blocks Read/Glob/Grep/Write/Edit outside the project folder. Bash is not covered. |
-| `DAILY_BUDGET_USD` | `30` | Daily credit cap in USD (local date), from 0 to 200. |
+| `DAILY_BUDGET_USD` | `30` | Daily credit cap in USD (local date), from 0 to 1000. |
 | `MIN_REMAINING_USD` | `0.50` | New runs are refused once less than this is left today (see [§9](#9-budget-and-safety-controls)). |
 | `MAX_TURNS` | unlimited | Turn limit per task. `0`, `none`, `unlimited` or an empty value means no limit. Otherwise 1 to 1000. |
-| `MAX_BUDGET_USD` | unset | Optional per-run cap. The effective per-run budget is the smaller of this and what is left today. |
-| `CREDIT_AGENT_ALLOW_FILE_EDITS` | `0` | Used only in `dontAsk` mode: allows Write/Edit. |
+| `MAX_BUDGET_USD` | unset | Optional per-run cap, up to 1000. The effective per-run budget is the smaller of this and what is left today. |
+| `CREDIT_AGENT_ALLOW_FILE_EDITS` | `0` (template: `1`) | Used only in `dontAsk` mode: allows Write/Edit. |
 | `CREDIT_AGENT_ALLOW_BASH` | `0` | Used only in `dontAsk` mode: allows Bash. |
 
 Invalid values produce a clear `Configuration error: …` and no API call is made.
@@ -290,7 +305,7 @@ API ▓▓▓▓▓░░░ 62% | Plan 38% · credits today $3.92/$100 · plan 
 
 In plan mode the segment prints nothing.
 
-**Combining with an existing status line:** `statusline-combined.sh` runs your existing script and the credit segment, each with a 2-second timeout, and joins their outputs. Edit the first command in it to point at your own status line script.
+**Combining with an existing status line:** if you already had a status line, `install.sh` saves its command to `~/.claude/hooks/statusline-original.cmd` and points Claude Code at `statusline-combined.sh`. The combiner runs your original command and the credit segment, each with a 2-second timeout where `timeout` or `gtimeout` is available, and joins their outputs. To change your original status line later, edit `statusline-original.cmd`.
 
 **Notes:**
 - A long-running session shows a high Plan share, because its plan-equivalent cost includes all earlier turns. A fresh session in API mode shows the real split.
@@ -304,7 +319,7 @@ In plan mode the segment prints nothing.
 |---|---|
 | **Daily cap** | Before every run, the worker reads today's ledger total. Once it is at or over `DAILY_BUDGET_USD - MIN_REMAINING_USD`, it returns `BUDGET_REACHED: … No API call was made. Ask the user whether to EXTEND … or HOLD …`. In API mode the session then asks you whether to extend or hold. |
 | **Reserve** | The SDK only checks `max_budget_usd` **between turns**. One turn on a large resumed context can cost about $1, so a run that starts with $0.35 left can finish at about $1 over. The `MIN_REMAINING_USD` reserve (default $0.50) keeps that overshoot small. |
-| **Per-run budget** | Each run gets `max_budget_usd` = what is left today, or `MAX_BUDGET_USD` if that is lower. |
+| **Per-run budget** | Each run gets `max_budget_usd` = what is left today, or `MAX_BUDGET_USD` if that is lower. **Hand-offs running at the same time on different projects** each start with the full remaining amount, so together they can overshoot the cap. Set `MAX_BUDGET_USD` if you run hand-offs in parallel. |
 | **Auth check** | The worker refuses to run unless the SDK's init message reports `apiKeySource: ANTHROPIC_API_KEY`. That way a stray OAuth or plan login is never used by mistake. |
 | **Environment cleanup** | `CLAUDECODE`, `AI_AGENT`, `CLAUDE_PID`, `CLAUDE_EFFORT`, all `CLAUDE_CODE_*` variables, `ANTHROPIC_AUTH_TOKEN` and `ANTHROPIC_BASE_URL` inherited from the interactive session are removed. The SDK then sets its own `CLAUDE_CODE_ENTRYPOINT=sdk-py`, so usage is attributed correctly. |
 | **Config and ledger guard** | A PreToolUse hook, always on, denies Write/Edit/MultiEdit/NotebookEdit into `~/.config/claude-credit-agent` or `~/.local/state/claude-credit-agent`, and any Bash command mentioning those paths. Tested: the CLI honours this deny even in `bypassPermissions`. The agent therefore can't raise its own budget. |
@@ -318,7 +333,8 @@ In plan mode the segment prints nothing.
 
 ## 10. Security considerations
 
-- **`bypassPermissions` means no prompts.** The worker can run any command, edit any file your user can, and browse anywhere. Use it only on machines and projects you trust, never as root.
+- **The default is `dontAsk`**, an allowlist: file tools, the subagent tool and the MCP servers you list. Bash and edits are controlled by the two flags.
+- **`bypassPermissions` means no prompts.** The worker can run any command, edit any file your user can, and browse anywhere. Opt in only on machines and projects you trust, never as root.
 - **Prompt injection.** Web pages, repositories and tool output are untrusted. A malicious page could try to steer the agent. The system prompt tells it to treat such content as data, but that is not a guarantee. For untrusted targets, consider `CREDIT_AGENT_PERMISSION_MODE=dontAsk` with Bash off, or `CREDIT_AGENT_CONFINE_PATHS=1`.
 - **Bash can't be confined by path.** The path guard covers only the file tools.
 - **API key handling.**
@@ -379,7 +395,8 @@ Everything ran on the target machine with real credits. The daily cap was set to
 | 8 | Edits and Bash with all permissions | ✅ Fixed a bug, added a test, ran it, reported the real output |
 | 9 | Config and ledger guard | ✅ Unit check: 4 of 4 blocked. Live in `bypassPermissions`: the hook blocked a Write and no file was created |
 | 10 | Recursion guard | ✅ 0 `credit_agent` tools visible to the worker |
-| 11 | Playwright through the worker | ✅ after a fix: both Playwright servers shared one browser profile, now `--isolated`. `playwright-burp` correctly reports `ERR_PROXY_CONNECTION_FAILED` when Burp is off |
+| 11 | Playwright through the worker | ✅ after a fix: 2 Playwright servers shared one browser profile, now `--isolated`. A proxied Playwright server correctly reports `ERR_PROXY_CONNECTION_FAILED` when its proxy is down |
+| 11b | Safe default (`dontAsk`, edits on, Bash off, Playwright listed) | ✅ Playwright allowed, file created, Bash denied with a clear message, $0.06 |
 | 12 | Two tasks at once on the same project | ✅ The second was refused in 2 s |
 | 13 | Daily cap | ✅ Refused with no API call after the cap. ⚠️ The overshoot between turns led to the `MIN_REMAINING_USD` reserve fix |
 | 14 | Invalid config | ✅ 6 of 6 clear errors, $0 |
@@ -398,7 +415,9 @@ Details of the first test round are in `docs/test-report-phase1.md`.
 | A config error that doesn't match your `.env`, such as `MAX_TURNS must be between 1 and 200 (got 0)` | That session's bridge is running **old code**. Python loaded it when the server started. In that session run `/mcp`, select `credit_agent` and choose **Reconnect**. Do this after every code update. |
 | `Control request timeout: initialize`, or very slow startup | The machine is short on RAM or swap, or an MCP server is slow to start. The worker allows 5 minutes. Check `free -h` and `uptime`, close stale `playwright-mcp` or Claude processes, and cut down `CREDIT_AGENT_MCP_SERVERS`. |
 | `Browser is already in use for …mcp-chrome…` | The Playwright profile is shared. The worker adds `--isolated` automatically. If you see this, make sure the server's command contains `playwright-mcp`. |
-| `ERR_PROXY_CONNECTION_FAILED` (`playwright-burp`), or `Cannot reach BurpBridge` | Burp or the BurpBridge extension isn't running. |
+| `ERR_PROXY_CONNECTION_FAILED` from a Playwright server that uses `--proxy-server` | The proxy it points at isn't running. |
+| A tool is denied with `No such tool available` | In `dontAsk` mode only allowlisted tools exist. Enable it with `CREDIT_AGENT_ALLOW_FILE_EDITS` or `CREDIT_AGENT_ALLOW_BASH`, add the MCP server to `CREDIT_AGENT_MCP_SERVERS`, or switch to `bypassPermissions`. |
+| `Configuration error: …` right after you changed `.env` | Check the value against the table in [§6](#6-configuration-reference). If the error doesn't match your file, the session is running old code: reconnect `credit_agent` in `/mcp`. |
 | `BUDGET_REACHED` | The daily cap was reached. Raise `DAILY_BUDGET_USD` yourself, or wait for local midnight. |
 | `Credit balance too low` | The organization's credits are used up, or the key belongs to the wrong organization. Check the Console's billing page. |
 | `refusing to run: auth source is …` | The SDK picked up another credential. Check the key in `.env`, and that no `apiKeyHelper` is configured in the loaded settings. |
@@ -416,6 +435,7 @@ Details of the first test round are in `docs/test-report-phase1.md`.
 - The worker's browser is isolated, so it doesn't share your interactive browser's logins. Put the login steps in the task, or extend the MCP config with `--storage-state`.
 - The per-session split on the status line is approximate, because the plan side is Claude Code's API-equivalent estimate.
 - The cost figures are estimates. The Console is authoritative.
+- Hand-offs running in parallel on different projects can overshoot the daily cap (see [§9](#9-budget-and-safety-controls)).
 - Not affiliated with or endorsed by Anthropic.
 
 ---

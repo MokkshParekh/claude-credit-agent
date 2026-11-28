@@ -32,10 +32,10 @@ The design in the guide uses the Agent SDK route, which the docs cover.
 
 | Grant | Balance | Expires | Applies to |
 |---|---|---|---|
-| API credit (Max) | $100.00 of $100.00 (example) | **Dec 2, 2026** | Agent SDK, API, Batch API, Playground, Managed Agents |
-| API credit (Ultra) | $<ultra-grant> (unchanged) | Dec 20, 2026 | Agent SDK, API, Batch API, Playground, Managed Agents |
+| API credit (Max) | $100.00 of $100.00 (example) | <expiry-date> | Agent SDK, API, Batch API, Playground, Managed Agents |
+| API credit (Ultra) | $<ultra-grant> (unchanged) | <expiry-date> | Agent SDK, API, Batch API, Playground, Managed Agents |
 
-Total available: **$<total>**. The Max grant expires in 5 days, does not roll over, and should be used first.
+Total available: **$<total>**. The Max grant expires first, does not roll over, and should be used first.
 
 ## 4. What was built and tested
 
@@ -94,7 +94,7 @@ With $200 a month from Ultra:
 - about 600 medium ones, or
 - about 100–400 large ones.
 
-Even a heavy mix of hand-offs fits within one month's grant. This cycle you also have the extra $100 Max grant, which you lose on Dec 2 if it's not used.
+Even a heavy mix of hand-offs fits within one month's grant. This cycle you also have the extra $100 Max grant, which you lose on <expiry-date> if it's not used.
 
 **What does not move to credits:**
 - **The interactive session.** It still uses plan limits to plan the work, write the hand-off task and read the result. Plan usage drops, but it never reaches zero.

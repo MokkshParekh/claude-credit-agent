@@ -140,12 +140,12 @@ def load_config() -> dict:
     per_run = _num(raw, "MAX_BUDGET_USD", None, float)
     if turns is not None and not (1 <= turns <= 1000):
         raise ConfigError(f"MAX_TURNS must be between 1 and 1000, or 0/none/unlimited (got {turns})")
-    if not (0 < daily <= 200):
-        raise ConfigError(f"DAILY_BUDGET_USD must be > 0 and <= 200 (got {daily})")
-    if per_run is not None and not (0 < per_run <= 200):
-        raise ConfigError(f"MAX_BUDGET_USD must be > 0 and <= 200 (got {per_run})")
+    if not (0 < daily <= 1000):
+        raise ConfigError(f"DAILY_BUDGET_USD must be > 0 and <= 1000 (got {daily})")
+    if per_run is not None and not (0 < per_run <= 1000):
+        raise ConfigError(f"MAX_BUDGET_USD must be > 0 and <= 1000 (got {per_run})")
 
-    mode = (raw.get("CREDIT_AGENT_PERMISSION_MODE") or "bypassPermissions").strip()
+    mode = (raw.get("CREDIT_AGENT_PERMISSION_MODE") or "dontAsk").strip()  # safe default; bypassPermissions is opt-in
     if mode not in PERMISSION_MODES:
         raise ConfigError(f"CREDIT_AGENT_PERMISSION_MODE must be one of {sorted(PERMISSION_MODES)} (got {mode!r})")
 
@@ -157,7 +157,7 @@ def load_config() -> dict:
         raise ConfigError(f"CREDIT_AGENT_SETTING_SOURCES has invalid entries {bad}; allowed: {sorted(SETTING_SOURCES)}")
 
     mcp_raw = raw.get("CREDIT_AGENT_MCP_SERVERS")
-    mcp_raw = "playwright,playwright-burp,burp-bridge" if mcp_raw is None else mcp_raw
+    mcp_raw = "" if mcp_raw is None else mcp_raw  # default: no MCP servers
     mcp_names = [x.strip() for x in mcp_raw.split(",") if x.strip() and x.strip() != "credit_agent"]
 
     min_remaining = _num(raw, "MIN_REMAINING_USD", 0.50, float)
@@ -500,7 +500,9 @@ def _build_options(cfg: dict, project: str, resume: str | None, run_budget: floa
             disallowed += ["Write", "Edit", "NotebookEdit"]
         if cfg["allow_bash"]:
             tools.append("Bash")
-        kwargs.update(tools=tools, allowed_tools=tools)
+        # MCP tools are not built-ins: allow every tool of each configured server.
+        mcp_allow = [f"mcp__{name}" for name in cfg["mcp_names"]]
+        kwargs.update(tools=tools, allowed_tools=tools + mcp_allow)
     # Other modes: no tools/allowed_tools restriction, all built-in tools available.
 
     hooks = [HookMatcher(matcher="Write|Edit|MultiEdit|NotebookEdit|Bash",
