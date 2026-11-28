@@ -1,0 +1,89 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<!-- Source for assets/social-preview.png (1280x640) and assets/devto-cover.png (1000x420).
+     Render: google-chrome --headless=new --hide-scrollbars --window-size=W,H+200 --screenshot=out.png "banner.html#WxH"
+             then crop to WxH from the top-left (convert out.png -crop WxH+0+0 +repage out.png). -->
+<style>
+  :root {
+    --bg1: #0d1117; --bg2: #161b2e; --ink: #e6edf3; --dim: #8b949e;
+    --api: #3fd0c9; --plan: #7aa2f7; --accent: #f0883e; --ok: #7ee787;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { margin: 0; background: #0d1117; overflow: hidden; }
+  .frame {
+    position: absolute; top: 0; left: 0; width: 1280px; height: 640px;
+    container-type: size; overflow: hidden;
+    font-family: "Noto Sans", "DejaVu Sans", sans-serif;
+    color: var(--ink);
+    background:
+      radial-gradient(ellipse at 85% 15%, rgba(63,208,201,.18), transparent 55%),
+      radial-gradient(ellipse at 10% 95%, rgba(240,136,62,.16), transparent 55%),
+      linear-gradient(135deg, var(--bg1), var(--bg2));
+    display: flex; flex-direction: column; justify-content: center;
+    padding: 0 6cqw;
+    gap: 3.6cqh;
+  }
+  .grid {
+    position: absolute; inset: 0; pointer-events: none;
+    background-image:
+      linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px);
+    background-size: 4cqh 4cqh;
+    mask-image: linear-gradient(90deg, transparent, #000 40%, #000 60%, transparent);
+  }
+  .kicker {
+    font-family: "DejaVu Sans Mono", monospace; font-size: 2.9cqh; letter-spacing: .25em;
+    color: var(--accent); text-transform: uppercase;
+  }
+  h1 { font-size: 11cqh; line-height: 1; font-weight: 800; letter-spacing: -.02em; }
+  h1 span { color: var(--api); }
+  .tag { font-size: 4cqh; line-height: 1.3; color: var(--ink); max-width: 90cqw; }
+  .tag b { color: var(--accent); font-weight: 700; }
+  .flow { display: flex; align-items: center; gap: 1.4cqw; flex-wrap: nowrap;
+          font-family: "DejaVu Sans Mono", monospace; font-size: 2.8cqh; color: var(--dim); }
+  .chip { border: 1px solid rgba(255,255,255,.18); border-radius: 1cqh; padding: .9cqh 1.2cqw;
+          background: rgba(255,255,255,.04); color: var(--ink); white-space: nowrap; }
+  .chip.plan { border-color: rgba(122,162,247,.6); }
+  .chip.api  { border-color: rgba(63,208,201,.7); color: var(--api); }
+  .arrow { color: var(--dim); }
+  .bar {
+    font-family: "DejaVu Sans Mono", monospace; font-size: 3.2cqh;
+    background: rgba(0,0,0,.45); border: 1px solid rgba(255,255,255,.12);
+    border-radius: 1.2cqh; padding: 1.4cqh 1.6cqw; width: fit-content; white-space: nowrap;
+  }
+  .bar .a { color: var(--api); } .bar .p { color: var(--plan); }
+  .bar .d { color: var(--dim); } .bar .g { color: var(--ok); }
+  .foot { display: flex; justify-content: space-between; align-items: baseline;
+          font-size: 2.6cqh; color: var(--dim); }
+  .foot .by { color: var(--ink); }
+  .foot .by b { color: var(--accent); }
+  .mono { font-family: "DejaVu Sans Mono", monospace; }
+</style>
+</head>
+<body>
+<div class="frame" id="f">
+  <div class="grid"></div>
+  <div class="kicker">Claude Code · MCP · Agent SDK</div>
+  <h1>Claude <span>Credit</span> Agent</h1>
+  <div class="tag">Use your Claude Max / Ultra / Team <b>monthly API credits</b> from Claude Code, the compliant way.</div>
+  <div class="flow">
+    <span class="chip plan">Claude Code</span><span class="arrow">→</span>
+    <span class="chip">MCP hand-off</span><span class="arrow">→</span>
+    <span class="chip">Agent SDK worker</span><span class="arrow">→</span>
+    <span class="chip api">API credits</span>
+  </div>
+  <div class="bar"><span class="a">API ▓▓▓▓▓░░░ 62%</span><span class="d"> | </span><span class="p">Plan 38%</span><span class="d"> · credits today </span><span class="g">$3.92</span><span class="d">/$100</span></div>
+  <div class="foot">
+    <span class="mono">github.com/MokkshParekh/claude-credit-agent</span>
+    <span class="by">Vibecoded by <b>Mokksh Parekh</b></span>
+  </div>
+</div>
+<script>
+  // banner.html#1000x420 renders the dev.to cover size; the default is 1280x640.
+  const m = location.hash.match(/(\d+)x(\d+)/);
+  if (m) { const f = document.getElementById('f'); f.style.width = m[1] + 'px'; f.style.height = m[2] + 'px'; }
+</script>
+</body>
+</html>

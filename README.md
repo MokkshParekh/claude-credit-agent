@@ -1,6 +1,8 @@
 # Claude Credit Agent: use your Claude Max, Ultra and Team API credits in Claude Code
 
-**Developed by Mokksh Parekh**
+![Claude Credit Agent: use your Claude Max / Ultra / Team monthly API credits from Claude Code](assets/social-preview.png)
+
+**Vibecoded by Mokksh Parekh**
 
 **The compliant way to spend your Claude Max / Ultra / Team monthly API credits from inside Claude Code.** It's an MCP hand-off to a Claude Agent SDK worker, with a `/usage-mode` switch, a daily spending cap and a live status bar.
 
@@ -527,4 +529,4 @@ Yes, on different project folders. On the same folder, only one runs at a time.
 
 ---
 
-Developed by **Mokksh Parekh**.
+Vibecoded by **Mokksh Parekh**.
